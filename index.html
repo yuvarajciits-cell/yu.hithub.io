@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Single-File API Demo</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      min-height: 100vh;
+      padding: 1rem;
+    }
+    .card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border-radius: 14px;
+      padding: 1.5rem;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+    h1 { margin: 0 0 0.25rem; font-size: 1.35rem; }
+    p.sub { margin: 0 0 1rem; color: var(--muted); font-size: 0.9rem; }
+    .row { display: flex; gap: 0.5rem; }
+    input {
+      flex: 1;
+      padding: 0.65rem 0.8rem;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: var(--text);
+    }
+    button {
+      padding: 0.65rem 1rem;
+      border: 0;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    #output {
+      margin-top: 1.25rem;
+      line-height: 1.5;
+      min-height: 3rem;
+    }
+    .temp { font-size: 2.2rem; font-weight: 700; }
+    .error { color: #f87171; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>Live Weather Lookup</h1>
+    <p class="sub">Single-file HTML + CSS + JS + Open-Meteo API</p>
+    <form class="row" id="form">
+      <input id="city" type="text" value="Chennai" placeholder="Enter a city" required />
+      <button type="submit">Fetch</button>
+    </form>
+    <section id="output" aria-live="polite">Loading...</section>
+  </main>
+
+  <script>
+    const form = document.getElementById("form");
+    const cityInput = document.getElementById("city");
+    const output = document.getElementById("output");
+
+    async function loadWeather(city) {
+      output.textContent = "Loading...";
+      try {
+        const geoRes = await fetch(
+          `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1`
+        );
+        const geoData = await geoRes.json();
+        const place = geoData.results?.[0];
+        if (!place) throw new Error("City not found.");
+
+        const wxRes = await fetch(
+          `https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}&current=temperature_2m,wind_speed_10m`
+        );
+        const wxData = await wxRes.json();
+        const cur = wxData.current;
+
+        output.innerHTML = `
+          <div><strong>${place.name}</strong>, ${place.country ?? ""}</div>
+          <div class="temp">${cur.temperature_2m}°C</div>
+          <div>Wind: ${cur.wind_speed_10m} km/h</div>
+        `;
+      } catch (err) {
+        output.innerHTML = `<span class="error">${err.message}</span>`;
+      }
+    }
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      loadWeather(cityInput.value.trim());
+    });
+
+    loadWeather(cityInput.value);
+  </script>
+</body>
+</html>
